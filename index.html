@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fresh Connect — Card Testing</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --green: #1a3d2b; --green-mid: #2d6a4f; --green-light: #52b788;
+    --cream: #f8f4ee; --cream-dark: #ede8df;
+    --orange: #e76f2b; --red: #c0392b; --purple: #7e22ce;
+    --text: #1c1c1c; --muted: #6b7280; --border: #d8d0c4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--cream); color: var(--text); min-height: 100vh; font-size: 16px; }
+
+  /* Header */
+  header { background: var(--green); color: white; padding: 14px 18px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .logo { font-family: 'DM Serif Display', serif; font-size: 1.3rem; }
+  .logo span { color: var(--green-light); }
+  .header-sub { font-size: 0.68rem; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 2px; }
+  .header-btns { display: flex; gap: 8px; }
+  .hdr-btn { background: rgba(255,255,255,0.15); border: 1.5px solid rgba(255,255,255,0.3); color: white; padding: 8px 12px; border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.8rem; font-weight: 700; cursor: pointer; transition: background 0.15s; white-space: nowrap; }
+  .hdr-btn:hover { background: rgba(255,255,255,0.25); }
+
+  /* APL Drawer */
+  .apl-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; }
+  .apl-overlay.open { display: block; }
+  .apl-drawer { position: fixed; top: 0; right: -100%; width: min(480px, 100vw); height: 100vh; background: white; z-index: 201; transition: right 0.28s ease; display: flex; flex-direction: column; }
+  .apl-overlay.open .apl-drawer { right: 0; }
+  .apl-drawer-header { background: var(--green); color: white; padding: 15px 18px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+  .apl-drawer-title { font-family: 'DM Serif Display', serif; font-size: 1.1rem; }
+  .apl-close { background: none; border: none; color: white; font-size: 1.3rem; cursor: pointer; padding: 4px 8px; border-radius: 4px; }
+  .apl-close:hover { background: rgba(255,255,255,0.2); }
+  .apl-tabs { display: flex; background: var(--cream); border-bottom: 1px solid var(--border); flex-shrink: 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .apl-tab { padding: 10px 12px; font-size: 0.76rem; font-weight: 700; color: var(--muted); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; background: none; border-top: none; border-left: none; border-right: none; font-family: 'DM Sans', sans-serif; transition: color 0.15s; }
+  .apl-tab.active { color: var(--green); border-bottom-color: var(--green); }
+  .apl-content { flex: 1; overflow-y: auto; padding: 18px; -webkit-overflow-scrolling: touch; }
+  .apl-panel { display: none; }
+  .apl-panel.active { display: block; }
+
+  .global-box { background: #fff8f0; border: 1.5px solid #f0c08a; border-radius: 10px; padding: 14px; margin-bottom: 16px; font-size: 0.83rem; line-height: 1.65; }
+  .global-box-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--orange); font-weight: 700; margin-bottom: 8px; }
+  .global-box ul { margin-left: 16px; }
+  .global-box li { margin-bottom: 3px; }
+
+  .apl-category { margin-bottom: 10px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+  .apl-cat-header { background: var(--cream); padding: 11px 14px; font-weight: 700; font-size: 0.84rem; color: var(--green); cursor: pointer; display: flex; justify-content: space-between; align-items: center; user-select: none; }
+  .apl-cat-header:hover { background: var(--cream-dark); }
+  .apl-cat-body { padding: 12px 14px; font-size: 0.82rem; line-height: 1.65; display: none; border-top: 1px solid var(--border); }
+  .apl-cat-body.open { display: block; }
+  .apl-cat-body ul { margin-left: 16px; color: var(--green-mid); }
+  .apl-cat-body li { margin-bottom: 3px; }
+  .apl-note { color: #b45309; margin-top: 8px; font-size: 0.79rem; padding: 6px 10px; background: #fef3c7; border-radius: 6px; }
+  .chevron { font-size: 0.65rem; transition: transform 0.2s; flex-shrink: 0; margin-left: 8px; }
+  .apl-cat-header.expanded .chevron { transform: rotate(180deg); }
+
+  /* Main layout */
+  .container { max-width: 660px; margin: 0 auto; padding: 22px 16px 80px; }
+  .page-title { font-family: 'DM Serif Display', serif; font-size: 1.65rem; color: var(--green); margin-bottom: 4px; }
+  .page-sub { color: var(--muted); font-size: 0.87rem; margin-bottom: 24px; line-height: 1.55; }
+
+  .card { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); }
+  .card-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 13px; font-weight: 700; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 460px) { .row-2 { grid-template-columns: 1fr; } }
+
+  label { display: block; font-size: 0.82rem; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  input[type=text], input[type=number], textarea { width: 100%; padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 1rem; color: var(--text); background: var(--cream); transition: border-color 0.15s; -webkit-appearance: none; }
+  input[type=text]:focus, input[type=number]:focus, textarea:focus { outline: none; border-color: var(--green-light); background: white; }
+
+  .card-type-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card-type-btn { padding: 14px 10px; border: 2px solid var(--border); border-radius: 10px; background: var(--cream); cursor: pointer; text-align: center; font-family: 'DM Sans', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--muted); transition: all 0.15s; min-height: 52px; }
+  .card-type-btn:hover { border-color: var(--green-mid); color: var(--green); }
+  .card-type-btn.active { border-color: var(--green); background: var(--green); color: white; }
+
+  /* Upload zones */
+  .upload-zone { border: 2px dashed var(--border); border-radius: 12px; padding: 22px 16px; text-align: center; cursor: pointer; background: var(--cream); position: relative; transition: all 0.2s; min-height: 90px; }
+  .upload-zone:hover { border-color: var(--green-light); background: #f0faf4; }
+  .upload-zone.has-file { border-color: var(--green-light); background: #f0faf4; }
+  .upload-zone.analyzing { border-color: var(--orange); background: #fef9f5; }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; padding: 0; border: none; background: none; }
+  .upload-icon { font-size: 1.7rem; margin-bottom: 5px; }
+  .upload-label { font-size: 0.84rem; font-weight: 700; color: var(--green-mid); margin-bottom: 3px; }
+  .upload-hint { font-size: 0.73rem; color: var(--muted); }
+  .upload-preview { max-width: 100%; max-height: 130px; border-radius: 8px; object-fit: contain; margin-bottom: 6px; }
+
+  /* AI result */
+  .ai-result { background: #f0faf4; border: 1.5px solid var(--green-light); border-radius: 10px; padding: 13px; margin-top: 12px; font-size: 0.83rem; line-height: 1.5; display: none; }
+  .ai-result.visible { display: block; }
+  .ai-result.error { background: #fff5f5; border-color: var(--red); }
+  .ai-result-title { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--green-mid); font-weight: 700; margin-bottom: 7px; }
+  .ai-result.error .ai-result-title { color: var(--red); }
+
+  /* Behavior buttons */
+  .behavior-section { margin-top: 15px; }
+  .behavior-label { font-size: 0.8rem; font-weight: 700; color: var(--text); margin-bottom: 8px; display: block; }
+  .behavior-row { display: flex; gap: 8px; }
+  .behavior-btn { flex: 1; padding: 13px 6px; border: 2px solid var(--border); border-radius: 10px; background: var(--cream); cursor: pointer; text-align: center; font-family: 'DM Sans', sans-serif; font-size: 0.82rem; font-weight: 700; color: var(--muted); transition: all 0.15s; line-height: 1.3; }
+  .behavior-btn:hover { border-color: #aaa; color: var(--text); }
+  .behavior-btn.approve.active { border-color: var(--green-light); background: #e8f7ef; color: var(--green); }
+  .behavior-btn.decline.active { border-color: var(--red); background: #fdecea; color: var(--red); }
+  .behavior-btn.notfound.active { border-color: var(--purple); background: #faf5ff; color: var(--purple); }
+
+  .mismatch-badge { display: inline-block; background: #fdecea; color: var(--red); border: 1.5px solid #e8a09a; border-radius: 6px; padding: 4px 10px; font-size: 0.74rem; font-weight: 700; margin-top: 8px; margin-right: 4px; }
+  .match-badge { display: inline-block; background: #e8f7ef; color: var(--green-mid); border: 1.5px solid var(--green-light); border-radius: 6px; padding: 4px 10px; font-size: 0.74rem; font-weight: 700; margin-top: 8px; }
+
+  /* Item cards */
+  .item-card { background: white; border: 1px solid var(--border); border-radius: 14px; padding: 18px; margin-bottom: 12px; }
+  .item-number { font-family: 'DM Serif Display', serif; font-size: 1.05rem; color: var(--green); margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .remove-item { background: none; border: 1.5px solid var(--border); color: var(--muted); cursor: pointer; font-size: 0.8rem; padding: 5px 11px; border-radius: 6px; font-family: 'DM Sans', sans-serif; font-weight: 600; transition: all 0.1s; }
+  .remove-item:hover { border-color: var(--red); color: var(--red); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+  @media (max-width: 460px) { .field-row { grid-template-columns: 1fr; } }
+
+  .add-item-btn { width: 100%; padding: 15px; border: 2px dashed var(--green-light); border-radius: 12px; background: transparent; color: var(--green-mid); font-family: 'DM Sans', sans-serif; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.15s; margin-bottom: 14px; }
+  .add-item-btn:hover { background: #f0faf4; border-color: var(--green); }
+
+  /* ── Receipt Math Section ── */
+  .receipt-math-section { margin-top: 0; }
+
+  .receipt-line-items { margin-top: 12px; }
+
+  .line-item-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1.5px solid var(--border);
+    background: var(--cream);
+    margin-bottom: 8px;
+    transition: all 0.15s;
+    cursor: pointer;
+  }
+  .line-item-row:hover { border-color: var(--green-light); }
+  .line-item-row.selected { border-color: var(--green); background: #f0faf4; }
+  .line-item-row.selected .li-checkbox { background: var(--green); border-color: var(--green); color: white; }
+
+  .li-checkbox {
+    width: 22px; height: 22px;
+    border: 2px solid var(--border);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.75rem;
+    flex-shrink: 0;
+    transition: all 0.15s;
+    background: white;
+  }
+
+  .li-name { flex: 1; font-size: 0.85rem; font-weight: 500; }
+  .li-price { font-size: 0.9rem; font-weight: 700; color: var(--green); flex-shrink: 0; }
+  .li-price-input { width: 80px; padding: 5px 8px; font-size: 0.85rem; border: 1.5px solid var(--border); border-radius: 6px; font-family: 'DM Sans', sans-serif; background: white; text-align: right; }
+
+  .math-summary {
+    background: var(--green);
+    color: white;
+    border-radius: 12px;
+    padding: 18px;
+    margin-top: 16px;
+  }
+  .math-summary-title { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: rgba(255,255,255,0.6); margin-bottom: 12px; font-weight: 700; }
+  .math-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.88rem; }
+  .math-row:last-child { margin-bottom: 0; }
+  .math-row .label { color: rgba(255,255,255,0.75); }
+  .math-row .value { font-weight: 700; font-size: 0.95rem; }
+  .math-divider { border: none; border-top: 1px solid rgba(255,255,255,0.2); margin: 10px 0; }
+  .math-verdict { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 0.85rem; line-height: 1.5; font-weight: 600; }
+  .verdict-ok { background: rgba(82,183,136,0.25); color: #a7f3d0; }
+  .verdict-issue { background: rgba(192,57,43,0.3); color: #fca5a5; }
+  .verdict-info { background: rgba(255,255,255,0.1); color: rgba(255,255,255,0.85); }
+
+  .actual-charge-row { display: flex; gap: 10px; align-items: flex-end; margin-top: 16px; }
+  .actual-charge-row > div:first-child { flex: 1; }
+  .actual-charge-row input { background: white; color: var(--text); }
+
+  .card-limit-note { font-size: 0.76rem; color: var(--muted); margin-top: 6px; }
+
+  /* Submit */
+  .submit-btn { width: 100%; padding: 16px; background: var(--green); color: white; border: none; border-radius: 12px; font-family: 'DM Sans', sans-serif; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background 0.15s; margin-top: 8px; }
+  .submit-btn:hover { background: var(--green-mid); }
+
+  /* Success */
+  .success-screen { display: none; text-align: center; padding: 60px 20px; }
+  .success-screen.visible { display: block; }
+  .success-icon { font-size: 3rem; margin-bottom: 14px; }
+
+  /* Log */
+  .log-section { margin-top: 40px; }
+  .log-title { font-family: 'DM Serif Display', serif; font-size: 1.3rem; color: var(--green); margin-bottom: 12px; }
+  .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid var(--border); -webkit-overflow-scrolling: touch; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.78rem; background: white; min-width: 580px; }
+  th { background: var(--green); color: white; padding: 10px 11px; text-align: left; font-weight: 700; font-size: 0.72rem; letter-spacing: 0.04em; }
+  td { padding: 9px 11px; border-bottom: 1px solid var(--cream-dark); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: var(--cream); }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+  .badge-ok { background: #e8f7ef; color: var(--green-mid); }
+  .badge-issue { background: #fdecea; color: var(--red); }
+  .badge-partial { background: #fef5ed; color: var(--orange); }
+
+  .export-btn { margin-top: 12px; padding: 10px 20px; background: white; border: 1.5px solid var(--green); color: var(--green); border-radius: 8px; font-family: 'DM Sans', sans-serif; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+  .export-btn:hover { background: var(--green); color: white; }
+
+  /* Spinner */
+  .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(0,0,0,0.1); border-top-color: var(--orange); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; margin-right: 5px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .analyzing-text { font-size: 0.79rem; color: var(--orange); margin-top: 8px; display: none; }
+  .analyzing-text.visible { display: block; }
+
+  .section-hint { font-size: 0.8rem; color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+  .empty-items-hint { text-align: center; padding: 16px; font-size: 0.82rem; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- APL Drawer -->
+<div class="apl-overlay" id="aplOverlay" onclick="closeAPL(event)">
+  <div class="apl-drawer">
+    <div class="apl-drawer-header">
+      <div class="apl-drawer-title">Purchase Guide</div>
+      <button class="apl-close" onclick="toggleAPL()">✕</button>
+    </div>
+    <div class="apl-tabs">
+      <button class="apl-tab active" onclick="switchTab(this,'produce')">Produce</button>
+      <button class="apl-tab" onclick="switchTab(this,'producePlus')">Produce+</button>
+      <button class="apl-tab" onclick="switchTab(this,'groceryRx')">Grocery Rx</button>
+      <button class="apl-tab" onclick="switchTab(this,'grocery')">Grocery</button>
+    </div>
+    <div class="apl-content">
+
+      <div class="apl-panel active" id="tab-produce">
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🍎 Fresh Fruit <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Fresh, whole or pre-cut fruit (plums, oranges, berries, sliced apples without dipping sauce)</li><li>Organic included</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🥦 Fresh Vegetables <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Fresh, whole or pre-cut vegetables (tomatoes, bell peppers, potatoes, baby carrots without dipping sauce)</li><li>Bagged greens or salad without sauce or dressing</li><li>Fresh herbs</li><li>Organic included</li></ul></div></div>
+      </div>
+
+      <div class="apl-panel" id="tab-producePlus">
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🍎 Fresh Fruit &amp; Vegetables <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Fresh, whole or pre-cut fruit and vegetables</li><li>Bagged greens or salad without sauce or dressing</li><li>Fresh herbs, organic included</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🧊 Frozen Fruit &amp; Vegetables <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Any frozen fruit or vegetables</li><li>Frozen legumes (beans, lentils, peas)</li></ul><div class="apl-note">Must not have additives (salt or sugar)</div></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🥫 Canned Fruit &amp; Vegetables <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Any canned fruit or vegetables</li><li>Canned legumes (beans, lentils, peas)</li></ul><div class="apl-note">Must not have additives (salt or sugar)</div></div></div>
+      </div>
+
+      <div class="apl-panel" id="tab-groceryRx">
+        <div class="global-box">
+          <div class="global-box-title">⚠️ All categories — global restrictions</div>
+          <ul>
+            <li><strong>Low sugar:</strong> ≤10% calories per serving OR no added sugar</li>
+            <li><strong>Low sodium:</strong> ≤460mg per serving</li>
+            <li><strong>Low saturated fat:</strong> ≤1g per serving AND &lt;10% calories per serving</li>
+            <li><strong>No artificial sweeteners</strong></li>
+            <li><strong>No red meat</strong></li>
+          </ul>
+        </div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🥕 Fruits &amp; Vegetables <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Whole and pre-cut fresh fruits and vegetables</li><li>Canned, dried, and frozen fruits and vegetables</li><li>Canned, dried, and frozen legumes (beans, lentils, peas)</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🥛 Dairy, Non-Dairy &amp; Eggs <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Milk products (including plant-based, evaporated &amp; dry)</li><li>Unsweetened yogurt (including plant-based)</li><li>Cheese (including plant-based)</li><li>Cottage cheese, cream cheese, sour cream</li><li>Whole eggs, liquid eggs, egg alternatives</li></ul><div class="apl-note">Saturated fat restriction does not apply to this category</div></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🍗 Protein <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Fresh, frozen, or canned poultry and seafood (per 100g: &lt;10g total fat, &lt;4.5g saturated fat, &lt;95mg cholesterol)</li><li>Tofu, tempeh, seitan, and other plant-based proteins</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🌾 Whole Grains <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Brown rice, oats (rolled, steel-cut, whole oat groats)</li><li>Quinoa, wheat berries, barley, farro, millet, bulgur, amaranth</li><li>Whole grain baking flour</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🫒 Oils, Nuts &amp; Seeds <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Nuts, nut butter, seeds</li><li>All oils</li></ul><div class="apl-note">Saturated fat restriction does not apply to this category</div></div></div>
+      </div>
+
+      <div class="apl-panel" id="tab-grocery">
+        <div class="global-box">
+          <div class="global-box-title">⚠️ All categories — global restrictions</div>
+          <ul>
+            <li><strong>Low sugar:</strong> ≤10% calories per serving OR no added sugar</li>
+            <li><strong>Low sodium:</strong> ≤460mg per serving</li>
+            <li><strong>Low saturated fat:</strong> ≤1g per serving AND &lt;10% calories per serving</li>
+            <li><strong>No artificial sweeteners</strong></li>
+            <li><strong>No red meat</strong></li>
+          </ul>
+          <div style="margin-top:10px;font-size:0.82rem;font-style:italic">Any food meeting the above guidelines is eligible — the categories below are examples only.</div>
+        </div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🥕 Fruits &amp; Vegetables <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Fresh, canned, dried, and frozen fruits and vegetables</li><li>Canned, dried, and frozen legumes</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🌾 Grains <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Rice, oats, quinoa, wheat berries, barley, farro, millet, bulgur, amaranth</li><li>Pre-packaged tortillas, pastas and noodles</li><li>Whole grain products (whole grain = first or second ingredient): bread, cereal</li><li>Whole grain snacks: crackers, pretzels, popcorn</li><li>Gluten-free and frozen products included</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🥛 Dairy, Non-Dairy &amp; Eggs <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Milk products (including plant-based, evaporated &amp; dry)</li><li>Unsweetened yogurt, cheese, cottage cheese, cream cheese, sour cream</li><li>Whole eggs, liquid eggs, egg alternatives</li></ul><div class="apl-note">Saturated fat restriction does not apply to this category</div></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🍗 Protein <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Fresh, frozen, or canned poultry and seafood (per 100g: &lt;10g total fat, &lt;4.5g saturated fat, &lt;95mg cholesterol)</li><li>Tofu, tempeh, seitan, and other plant-based proteins</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🧂 Cooking &amp; Condiments <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Single-ingredient herbs and spices</li><li>Sauces, condiments, chicken and vegetable broths, baking flour</li><li>Nuts, nut butter, seeds, all oils</li></ul><div class="apl-note">Saturated fat restriction does not apply to oils, nuts &amp; seeds</div></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">🍱 Frozen Meals <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Frozen meals (up to 650mg sodium and 6g saturated fat per serving)</li></ul></div></div>
+        <div class="apl-category"><div class="apl-cat-header expanded" onclick="toggleCat(this)">💧 Beverages <span class="chevron">▼</span></div>
+          <div class="apl-cat-body open"><ul><li>Water (including flavored and carbonated)</li></ul></div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Header -->
+<header>
+  <div>
+    <div class="logo">Fresh<span>Connect</span></div>
+    <div class="header-sub">Internal Card Testing</div>
+  </div>
+  <div class="header-btns">
+    <button class="hdr-btn" onclick="toggleAPL()">📋 APL Guide</button>
+  </div>
+</header>
+
+<div class="container">
+  <div id="formView">
+    <h1 class="page-title">Submit Test Results</h1>
+    <p class="page-sub">Upload your app screenshots and receipt. We'll extract details automatically and verify if the right amount was charged. Tap <strong>APL Guide</strong> to check eligibility anytime.</p>
+
+    <!-- Tester info -->
+    <div class="card">
+      <div class="card-title">Tester Info</div>
+      <div class="row-2">
+        <div>
+          <label for="testerName">Your Name</label>
+          <input type="text" id="testerName" placeholder="e.g. Claire" autocomplete="name">
+        </div>
+        <div>
+          <label for="store">Store <span style="font-weight:400;color:var(--muted);font-size:0.75rem">(auto-fills from receipt)</span></label>
+          <input type="text" id="store" placeholder="e.g. Safeway, Kroger…">
+        </div>
+      </div>
+    </div>
+
+    <!-- Card type -->
+    <div class="card">
+      <div class="card-title">Card Type Being Tested</div>
+      <div class="card-type-grid">
+        <button class="card-type-btn" onclick="selectCardType(this,'Produce')">🥦 Produce</button>
+        <button class="card-type-btn" onclick="selectCardType(this,'Produce+')">🌿 Produce+</button>
+        <button class="card-type-btn" onclick="selectCardType(this,'Grocery Rx')">💊 Grocery Rx</button>
+        <button class="card-type-btn" onclick="selectCardType(this,'Grocery')">🛒 Grocery</button>
+      </div>
+      <input type="hidden" id="cardType" value="">
+    </div>
+
+    <!-- Items -->
+    <div id="itemsContainer"></div>
+    <button class="add-item-btn" onclick="addItem()">+ Add Another Item</button>
+
+    <!-- Receipt + Math -->
+    <div class="card">
+      <div class="card-title">Receipt &amp; Charge Verification</div>
+      <p class="section-hint">Upload your receipt. We'll read every line item — then you mark which ones <em>should</em> have been covered by your Fresh Connect card. We'll calculate the expected charge and compare it to what actually hit your card.</p>
+
+      <div class="upload-zone" id="receiptZone">
+        <input type="file" accept="image/*" onchange="handleReceiptUpload(event)">
+        <div class="upload-icon">🧾</div>
+        <div class="upload-label">Upload receipt photo</div>
+        <div class="upload-hint">AI will read all line items · JPG, PNG, HEIC</div>
+      </div>
+      <div class="analyzing-text" id="receiptAnalyzing"><span class="spinner"></span> Reading receipt…</div>
+      <div class="ai-result" id="receiptAnalysis"></div>
+
+      <!-- Line items checklist — hidden until receipt parsed -->
+      <div id="lineItemsSection" style="display:none">
+        <div style="margin-top:18px;margin-bottom:8px">
+          <label style="font-size:0.82rem;font-weight:700">Which items should have been covered by your Fresh Connect card?</label>
+          <p class="section-hint" style="margin-top:4px">Tap an item to mark it as expected to be covered. Prices are editable if the AI got them wrong.</p>
+        </div>
+        <div id="lineItemsList"></div>
+
+        <!-- Card limit -->
+        <div style="margin-top:14px">
+          <label for="cardLimit">Card spending limit (optional)</label>
+          <input type="number" id="cardLimit" placeholder="e.g. 50.00" step="0.01" min="0" style="max-width:180px">
+          <p class="card-limit-note">If set, we'll flag if your expected approved total exceeds the limit.</p>
+        </div>
+
+        <!-- Actual charge -->
+        <div class="actual-charge-row">
+          <div>
+            <label for="actualCharge">Actual amount charged to your Fresh Connect card</label>
+            <input type="number" id="actualCharge" placeholder="e.g. 4.34" step="0.01" min="0" oninput="updateMathSummary()">
+          </div>
+        </div>
+
+        <!-- Math summary -->
+        <div class="math-summary" id="mathSummary" style="display:none">
+          <div class="math-summary-title">Charge Verification</div>
+          <div class="math-row"><span class="label">Items you marked as eligible</span><span class="value" id="sumEligibleCount">—</span></div>
+          <div class="math-row"><span class="label">Expected covered total</span><span class="value" id="sumExpected">—</span></div>
+          <div id="limitRow" class="math-row" style="display:none"><span class="label">Card limit</span><span class="value" id="sumLimit">—</span></div>
+          <div id="limitCappedRow" class="math-row" style="display:none"><span class="label">Expected charge (capped at limit)</span><span class="value" id="sumCapped">—</span></div>
+          <hr class="math-divider">
+          <div class="math-row"><span class="label">Actual charge to card</span><span class="value" id="sumActual">—</span></div>
+          <div class="math-verdict" id="mathVerdict"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:16px">
+      <label for="notes">Additional Notes (optional)</label>
+      <textarea id="notes" rows="3" placeholder="Anything else to flag…"></textarea>
+    </div>
+
+    <button class="submit-btn" onclick="submitForm()">Submit Test Results</button>
+  </div>
+
+  <!-- Success -->
+  <div class="success-screen" id="successView">
+    <div class="success-icon">✅</div>
+    <h2 class="page-title" style="text-align:center">Results Logged!</h2>
+    <p style="color:var(--muted);margin:8px 0 28px">Your test submission has been saved.</p>
+    <button class="submit-btn" style="max-width:260px;margin:0 auto;display:block" onclick="resetForm()">Submit Another</button>
+  </div>
+
+  <!-- Log -->
+  <div class="log-section" id="logSection" style="display:none">
+    <div class="log-title">Submission Log</div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th><th>Tester</th><th>Store</th><th>Card</th>
+            <th>Item</th><th>UPC</th><th>Expected</th><th>App</th>
+            <th>Register</th><th>Charge ✓</th><th>Status</th><th>Notes</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+    <button class="export-btn" onclick="exportCSV()">⬇ Export CSV</button>
+  </div>
+</div>
+
+<script>
+  let selectedCardType = '';
+  let itemCount = 0;
+  let submissions = [];
+  const itemBehaviors = {};
+  let parsedLineItems = []; // { name, price, selected }
+
+  // ── APL Drawer ──
+  function toggleAPL() { document.getElementById('aplOverlay').classList.toggle('open'); }
+  function closeAPL(e) { if (e.target === document.getElementById('aplOverlay')) toggleAPL(); }
+  function switchTab(btn, tab) {
+    document.querySelectorAll('.apl-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.apl-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
+  }
+  function toggleCat(header) {
+    header.classList.toggle('expanded');
+    header.nextElementSibling.classList.toggle('open');
+  }
+
+  // ── Card type ──
+  function selectCardType(btn, type) {
+    document.querySelectorAll('.card-type-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    selectedCardType = type;
+    document.getElementById('cardType').value = type;
+  }
+
+  // ── Add item ──
+  function addItem() {
+    itemCount++;
+    const id = itemCount;
+    const container = document.getElementById('itemsContainer');
+    const div = document.createElement('div');
+    div.className = 'item-card';
+    div.id = `item-${id}`;
+    div.innerHTML = `
+      <div class="item-number">
+        Item ${id}
+        ${id > 1 ? `<button class="remove-item" onclick="removeItem(${id})">Remove</button>` : ''}
+      </div>
+
+      <label style="margin-bottom:8px">App Screenshot</label>
+      <div class="upload-zone" id="appZone-${id}">
+        <input type="file" accept="image/*" onchange="handleAppScreenshot(event,${id})">
+        <div class="upload-icon">📱</div>
+        <div class="upload-label">Upload app screenshot</div>
+        <div class="upload-hint">Approved / Declined / Product Not Found</div>
+      </div>
+      <div class="analyzing-text" id="analyzing-${id}"><span class="spinner"></span> Analyzing with AI…</div>
+      <div class="ai-result" id="aiResult-${id}">
+        <div class="ai-result-title">📸 AI Extracted</div>
+        <div id="aiText-${id}"></div>
+      </div>
+
+      <div class="field-row">
+        <div><label>Item Name / Brand</label><input type="text" id="itemName-${id}" placeholder="e.g. Organic Broccoli, Dole"></div>
+        <div><label>UPC / Barcode</label><input type="text" id="upc-${id}" placeholder="e.g. 0 11110 85573 4" inputmode="numeric"></div>
+      </div>
+
+      <div class="behavior-section">
+        <span class="behavior-label">Should this item Approve or Decline on this card?</span>
+        <div class="behavior-row">
+          <button class="behavior-btn approve" onclick="setBehavior(${id},'expected','Approved',this)">✅ Approve</button>
+          <button class="behavior-btn decline" onclick="setBehavior(${id},'expected','Declined',this)">❌ Decline</button>
+        </div>
+      </div>
+
+      <div class="behavior-section">
+        <span class="behavior-label">What did the app show?</span>
+        <div class="behavior-row">
+          <button class="behavior-btn approve" onclick="setBehavior(${id},'app','Approved',this)">✅ Approved</button>
+          <button class="behavior-btn decline" onclick="setBehavior(${id},'app','Declined',this)">❌ Declined</button>
+          <button class="behavior-btn notfound" onclick="setBehavior(${id},'app','Not Found',this)">🔍 Not Found</button>
+        </div>
+      </div>
+
+      <div class="behavior-section">
+        <span class="behavior-label">What happened at the register?</span>
+        <div class="behavior-row">
+          <button class="behavior-btn approve" onclick="setBehavior(${id},'register','Approved',this)">✅ Approved</button>
+          <button class="behavior-btn decline" onclick="setBehavior(${id},'register','Declined',this)">❌ Declined</button>
+        </div>
+      </div>
+
+      <div id="mismatch-${id}" style="margin-top:10px"></div>
+
+      <div style="margin-top:14px">
+        <label>Notes for this item (optional)</label>
+        <input type="text" id="itemNotes-${id}" placeholder="e.g. dried fruit — should not approve on Produce">
+      </div>
+    `;
+    container.appendChild(div);
+    setTimeout(() => div.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 50);
+  }
+
+  function removeItem(id) {
+    document.getElementById(`item-${id}`)?.remove();
+    delete itemBehaviors[id];
+  }
+
+  function setBehavior(id, field, value, btn) {
+    if (!itemBehaviors[id]) itemBehaviors[id] = {};
+    itemBehaviors[id][field] = value;
+    btn.closest('.behavior-row').querySelectorAll('.behavior-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    checkMismatch(id);
+  }
+
+  function checkMismatch(id) {
+    const b = itemBehaviors[id] || {};
+    const badge = document.getElementById(`mismatch-${id}`);
+    if (!badge) return;
+    const issues = [];
+    if (b.expected && b.app && b.app !== 'Not Found' && b.expected !== b.app)
+      issues.push(`App shows ${b.app} but expected ${b.expected}`);
+    if (b.expected && b.register && b.expected !== b.register)
+      issues.push(`Register shows ${b.register} but expected ${b.expected}`);
+    if (b.app && b.register && b.app !== 'Not Found' && b.app !== b.register)
+      issues.push(`App and register don't match`);
+    badge.innerHTML = issues.length
+      ? issues.map(i => `<span class="mismatch-badge">⚠️ ${i}</span>`).join('')
+      : (b.expected && b.app && b.register ? `<span class="match-badge">✓ All match</span>` : '');
+  }
+
+  // ── App screenshot AI ──
+  async function handleAppScreenshot(event, id) {
+    const file = event.target.files[0]; if (!file) return;
+    const zone = document.getElementById(`appZone-${id}`);
+    const analyzing = document.getElementById(`analyzing-${id}`);
+    const aiResult = document.getElementById(`aiResult-${id}`);
+    const aiText = document.getElementById(`aiText-${id}`);
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      zone.innerHTML = `<img src="${e.target.result}" class="upload-preview"><div class="upload-hint">Tap to change</div>`;
+      const ni = document.createElement('input'); ni.type='file'; ni.accept='image/*';
+      ni.style.cssText='position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;';
+      ni.onchange = ev => handleAppScreenshot(ev, id); zone.appendChild(ni);
+    };
+    reader.readAsDataURL(file);
+    zone.classList.add('analyzing'); analyzing.classList.add('visible'); aiResult.style.display='none';
+
+    try {
+      const base64 = await toBase64(file);
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:800,
+          messages:[{ role:'user', content:[
+            { type:'image', source:{ type:'base64', media_type: file.type||'image/jpeg', data: base64 }},
+            { type:'text', text:`Screenshot from Fresh Connect grocery scanning app. App shows: APPROVED, DECLINED, or PRODUCT NOT FOUND. Extract item name/brand (if visible), UPC (if visible), and the app result. JSON only: { itemName, upc, appResult (Approved/Declined/Not Found/Unknown), confidence, details }` }
+          ]}]
+        })
+      });
+      const data = await resp.json();
+      let text = (data.content?.map(c=>c.text||'').join('')||'').replace(/```json|```/g,'').trim();
+      let parsed; try { parsed = JSON.parse(text); } catch(e) { parsed=null; }
+      analyzing.classList.remove('visible'); zone.classList.remove('analyzing'); zone.classList.add('has-file'); aiResult.style.display='block';
+      if (parsed) {
+        const rc = parsed.appResult==='Approved'?'var(--green-mid)':parsed.appResult==='Declined'?'var(--red)':'var(--purple)';
+        aiText.innerHTML = `<div style="margin-bottom:4px"><strong>Item:</strong> ${parsed.itemName||'Not detected'}</div><div style="margin-bottom:4px"><strong>UPC:</strong> ${parsed.upc||'Not detected'}</div><div style="margin-bottom:4px"><strong>App result:</strong> <strong style="color:${rc}">${parsed.appResult||'Unknown'}</strong></div><div style="font-size:0.75rem;color:var(--muted)">${parsed.details||''}</div>`;
+        if (parsed.itemName&&parsed.itemName!=='Not detected') { const f=document.getElementById(`itemName-${id}`); if(f&&!f.value) f.value=parsed.itemName; }
+        if (parsed.upc&&parsed.upc!=='Not detected') { const f=document.getElementById(`upc-${id}`); if(f&&!f.value) f.value=parsed.upc; }
+        if (parsed.appResult&&parsed.appResult!=='Unknown') {
+          const rows=document.getElementById(`item-${id}`).querySelectorAll('.behavior-row');
+          if(rows[1]){ const match=[...rows[1].querySelectorAll('.behavior-btn')].find(b=>b.textContent.toLowerCase().includes(parsed.appResult.toLowerCase().split(' ')[0])); if(match) setBehavior(id,'app',parsed.appResult,match); }
+        }
+      } else { aiText.textContent='Could not parse — fill in manually.'; aiResult.classList.add('error'); }
+    } catch(err) {
+      analyzing.classList.remove('visible'); zone.classList.remove('analyzing'); aiResult.style.display='block'; aiResult.classList.add('error');
+      document.getElementById(`aiText-${id}`).textContent='AI unavailable — fill in manually.';
+    }
+  }
+
+  // ── Receipt upload + line item extraction ──
+  async function handleReceiptUpload(event) {
+    const file = event.target.files[0]; if (!file) return;
+    const zone = document.getElementById('receiptZone');
+    const analyzing = document.getElementById('receiptAnalyzing');
+    const analysis = document.getElementById('receiptAnalysis');
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      zone.innerHTML = `<img src="${e.target.result}" class="upload-preview"><div class="upload-hint">Tap to change</div>`;
+      const ni=document.createElement('input'); ni.type='file'; ni.accept='image/*';
+      ni.style.cssText='position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;';
+      ni.onchange=handleReceiptUpload; zone.appendChild(ni);
+    };
+    reader.readAsDataURL(file);
+    analyzing.classList.add('visible');
+    analysis.className='ai-result'; analysis.style.display='none';
+    document.getElementById('lineItemsSection').style.display='none';
+
+    try {
+      const base64 = await toBase64(file);
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1200,
+          messages:[{ role:'user', content:[
+            { type:'image', source:{ type:'base64', media_type: file.type||'image/jpeg', data: base64 }},
+            { type:'text', text:`This is a grocery store receipt. Extract every individual line item with its price. Also extract the store name if visible. For each item, include its name and price as a number. Skip subtotals, taxes, discounts shown as totals, and the grand total — just individual product lines. Return JSON only, no markdown: { store: string|null, items: [{ name: string, price: number }], total: string|null }` }
+          ]}]
+        })
+      });
+      const data = await resp.json();
+      let text = (data.content?.map(c=>c.text||'').join('')||'').replace(/```json|```/g,'').trim();
+      let parsed; try { parsed=JSON.parse(text); } catch(e) { parsed=null; }
+
+      analyzing.classList.remove('visible');
+
+      if (parsed?.items?.length) {
+        // Auto-fill store
+        if (parsed.store) {
+          const sf=document.getElementById('store');
+          if(sf&&!sf.value.trim()){ sf.value=parsed.store; sf.style.borderColor='var(--green-light)'; setTimeout(()=>sf.style.borderColor='',2000); }
+        }
+        parsedLineItems = parsed.items.map(i => ({ name: i.name, price: parseFloat(i.price)||0, selected: false }));
+        renderLineItems();
+        document.getElementById('lineItemsSection').style.display='block';
+        analysis.className='ai-result visible';
+        analysis.innerHTML = `<div class="ai-result-title">🧾 Receipt Read — ${parsed.items.length} items found${parsed.store?' · '+parsed.store:''}</div><div style="font-size:0.8rem;color:var(--muted)">Tap items below to mark which ones should have been covered by your Fresh Connect card.</div>`;
+      } else {
+        analysis.className='ai-result visible error';
+        analysis.innerHTML=`<div class="ai-result-title">Could not read receipt</div><div style="font-size:0.82rem">Try a clearer photo. You can still fill in totals manually below.</div>`;
+        parsedLineItems=[];
+        document.getElementById('lineItemsSection').style.display='block';
+      }
+    } catch(e) {
+      analyzing.classList.remove('visible');
+      analysis.className='ai-result visible error';
+      analysis.innerHTML=`<div class="ai-result-title">AI unavailable</div><div style="font-size:0.82rem">Receipt uploaded — please enter the expected total manually below.</div>`;
+      parsedLineItems=[];
+      document.getElementById('lineItemsSection').style.display='block';
+    }
+  }
+
+  function renderLineItems() {
+    const list = document.getElementById('lineItemsList');
+    if (!parsedLineItems.length) {
+      list.innerHTML='<div class="empty-items-hint">No items parsed — enter expected total manually.</div>';
+      return;
+    }
+    list.innerHTML = parsedLineItems.map((item, idx) => `
+      <div class="line-item-row ${item.selected?'selected':''}" id="li-${idx}" onclick="toggleLineItem(${idx})">
+        <div class="li-checkbox">${item.selected?'✓':''}</div>
+        <div class="li-name">${item.name}</div>
+        <input class="li-price-input" type="number" value="${item.price.toFixed(2)}" step="0.01" min="0"
+          onclick="event.stopPropagation()" onchange="updateLineItemPrice(${idx}, this.value)">
+      </div>
+    `).join('');
+    updateMathSummary();
+  }
+
+  function toggleLineItem(idx) {
+    parsedLineItems[idx].selected = !parsedLineItems[idx].selected;
+    renderLineItems();
+  }
+
+  function updateLineItemPrice(idx, val) {
+    parsedLineItems[idx].price = parseFloat(val)||0;
+    updateMathSummary();
+  }
+
+  function updateMathSummary() {
+    const selected = parsedLineItems.filter(i=>i.selected);
+    const expectedTotal = selected.reduce((sum,i)=>sum+i.price, 0);
+    const limitVal = parseFloat(document.getElementById('cardLimit').value)||null;
+    const actualVal = parseFloat(document.getElementById('actualCharge').value);
+    const hasActual = !isNaN(actualVal) && document.getElementById('actualCharge').value.trim() !== '';
+
+    const summary = document.getElementById('mathSummary');
+    if (!selected.length && !hasActual) { summary.style.display='none'; return; }
+    summary.style.display='block';
+
+    document.getElementById('sumEligibleCount').textContent = selected.length + ' item' + (selected.length!==1?'s':'');
+    document.getElementById('sumExpected').textContent = '$' + expectedTotal.toFixed(2);
+
+    const cappedTotal = limitVal ? Math.min(expectedTotal, limitVal) : expectedTotal;
+
+    if (limitVal) {
+      document.getElementById('limitRow').style.display='flex';
+      document.getElementById('sumLimit').textContent='$'+limitVal.toFixed(2);
+      if (expectedTotal > limitVal) {
+        document.getElementById('limitCappedRow').style.display='flex';
+        document.getElementById('sumCapped').textContent='$'+cappedTotal.toFixed(2);
+      } else {
+        document.getElementById('limitCappedRow').style.display='none';
+      }
+    } else {
+      document.getElementById('limitRow').style.display='none';
+      document.getElementById('limitCappedRow').style.display='none';
+    }
+
+    const verdict = document.getElementById('mathVerdict');
+    if (hasActual) {
+      document.getElementById('sumActual').textContent='$'+actualVal.toFixed(2);
+      const diff = Math.abs(actualVal - cappedTotal);
+      const tolerance = 0.02; // allow 2 cent rounding
+
+      if (diff <= tolerance) {
+        verdict.className='math-verdict verdict-ok';
+        verdict.innerHTML='✅ Charge matches! The amount charged to your Fresh Connect card aligns with what you expected to be covered.';
+      } else if (actualVal < cappedTotal - tolerance) {
+        const missing = (cappedTotal - actualVal).toFixed(2);
+        verdict.className='math-verdict verdict-issue';
+        verdict.innerHTML=`⚠️ Card was charged $${missing} <strong>less</strong> than expected. One or more items you marked as eligible may have been declined — or an item was priced differently than shown.`;
+      } else {
+        const extra = (actualVal - cappedTotal).toFixed(2);
+        verdict.className='math-verdict verdict-issue';
+        verdict.innerHTML=`⚠️ Card was charged $${extra} <strong>more</strong> than expected. An ineligible item may have been approved, or an eligible item was counted twice.`;
+      }
+    } else {
+      document.getElementById('sumActual').textContent='—';
+      if (selected.length) {
+        verdict.className='math-verdict verdict-info';
+        verdict.innerHTML=`Enter the actual amount charged to your Fresh Connect card above to verify the charge.`;
+      } else {
+        verdict.className=''; verdict.innerHTML='';
+      }
+    }
+  }
+
+  function toBase64(file) {
+    return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result.split(',')[1]); r.onerror=()=>rej(new Error('fail')); r.readAsDataURL(file); });
+  }
+
+  // ── Submit ──
+  function submitForm() {
+    const name=document.getElementById('testerName').value.trim();
+    const store=document.getElementById('store').value.trim();
+    const cardType=document.getElementById('cardType').value;
+    if (!name||!store||!cardType){ alert('Please fill in your name, store, and card type.'); return; }
+
+    const date=new Date().toLocaleDateString();
+    const selectedItems=parsedLineItems.filter(i=>i.selected);
+    const expectedTotal=selectedItems.reduce((s,i)=>s+i.price,0);
+    const limitVal=parseFloat(document.getElementById('cardLimit').value)||null;
+    const actualCharge=parseFloat(document.getElementById('actualCharge').value)||null;
+    const cappedTotal=limitVal?Math.min(expectedTotal,limitVal):expectedTotal;
+    const diff=actualCharge!=null?Math.abs(actualCharge-cappedTotal):null;
+    const chargeOk=diff!=null?(diff<=0.02?'✓ Match':'⚠ Mismatch'):null;
+
+    document.querySelectorAll('.item-card').forEach(card=>{
+      const id=parseInt(card.id.replace('item-',''));
+      const b=itemBehaviors[id]||{};
+      const appOk=b.app==='Not Found'?null:(b.expected&&b.app?b.expected===b.app:null);
+      const regOk=b.expected&&b.register?b.expected===b.register:null;
+      const status=(appOk===false||regOk===false)?'issue':(appOk===null||regOk===null)?'partial':'ok';
+      submissions.push({ date, tester:name, store, cardType,
+        itemName:document.getElementById(`itemName-${id}`)?.value||'',
+        upc:document.getElementById(`upc-${id}`)?.value||'',
+        expected:b.expected||'', app:b.app||'', register:b.register||'',
+        chargeOk: chargeOk||'', status,
+        notes:document.getElementById(`itemNotes-${id}`)?.value||'' });
+    });
+
+    document.getElementById('formView').style.display='none';
+    document.getElementById('successView').classList.add('visible');
+    renderLog();
+  }
+
+  function renderLog() {
+    const section=document.getElementById('logSection'); const tbody=document.getElementById('logBody');
+    if (!submissions.length) return;
+    section.style.display='block'; tbody.innerHTML='';
+    submissions.forEach(s=>{
+      const tr=document.createElement('tr');
+      const b=s.status==='ok'?`<span class="badge badge-ok">✓ OK</span>`:s.status==='issue'?`<span class="badge badge-issue">⚠ Issue</span>`:`<span class="badge badge-partial">? Partial</span>`;
+      const chg=s.chargeOk?`<span class="badge ${s.chargeOk.includes('Match')&&!s.chargeOk.includes('Mis')?'badge-ok':'badge-issue'}">${s.chargeOk}</span>`:'—';
+      tr.innerHTML=`<td>${s.date}</td><td>${s.tester}</td><td>${s.store}</td><td>${s.cardType}</td><td>${s.itemName||'—'}</td><td style="font-size:0.72rem;color:var(--muted)">${s.upc||'—'}</td><td>${s.expected}</td><td>${s.app}</td><td>${s.register}</td><td>${chg}</td><td>${b}</td><td style="font-size:0.75rem;color:var(--muted)">${s.notes||''}</td>`;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function exportCSV() {
+    const h=['Date','Tester','Store','Card Type','Item','UPC','Expected','App','Register','Charge Check','Status','Notes'];
+    const r=submissions.map(s=>[s.date,s.tester,s.store,s.cardType,s.itemName,s.upc,s.expected,s.app,s.register,s.chargeOk,s.status,s.notes].map(v=>`"${(v||'').replace(/"/g,'""')}"`).join(','));
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([[h.join(','),...r].join('\n')],{type:'text/csv'}));
+    a.download=`fresh-connect-testing-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+  }
+
+  function resetForm() {
+    ['testerName','store','cardType','notes','cardLimit','actualCharge'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+    document.querySelectorAll('.card-type-btn').forEach(b=>b.classList.remove('active'));
+    selectedCardType=''; itemCount=0; parsedLineItems=[];
+    Object.keys(itemBehaviors).forEach(k=>delete itemBehaviors[k]);
+    document.getElementById('itemsContainer').innerHTML='';
+    document.getElementById('receiptZone').innerHTML=`<input type="file" accept="image/*" onchange="handleReceiptUpload(event)"><div class="upload-icon">🧾</div><div class="upload-label">Upload receipt photo</div><div class="upload-hint">AI will read all line items · JPG, PNG, HEIC</div>`;
+    document.getElementById('receiptAnalysis').className='ai-result'; document.getElementById('receiptAnalysis').innerHTML='';
+    document.getElementById('receiptAnalyzing').classList.remove('visible');
+    document.getElementById('lineItemsSection').style.display='none';
+    document.getElementById('lineItemsList').innerHTML='';
+    document.getElementById('mathSummary').style.display='none';
+    document.getElementById('formView').style.display='block';
+    document.getElementById('successView').classList.remove('visible');
+    addItem();
+    window.scrollTo({top:0,behavior:'smooth'});
+  }
+
+  addItem();
+</script>
+</body>
+</html>
