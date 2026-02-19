@@ -317,6 +317,25 @@
 
 <div class="container">
   <div id="formView">
+  <!-- API Key Banner -->
+  <div id="apiKeyBanner" class="card" style="border-color:#f0c08a;background:#fff8f0;">
+    <div class="card-title" style="color:var(--orange)">🔑 API Key Required</div>
+    <p style="font-size:0.84rem;color:var(--muted);margin-bottom:12px;line-height:1.5">To enable AI-powered screenshot and receipt analysis, enter your Anthropic API key. It stays in your browser session only and is never stored or sent anywhere except directly to Anthropic.</p>
+    <div style="display:flex;gap:10px;align-items:flex-end">
+      <div style="flex:1">
+        <label for="apiKeyInput">Anthropic API Key</label>
+        <input type="password" id="apiKeyInput" placeholder="sk-ant-..." autocomplete="off">
+      </div>
+      <button onclick="saveApiKey()" style="padding:12px 18px;background:var(--green);color:white;border:none;border-radius:8px;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:700;cursor:pointer;white-space:nowrap">Save</button>
+    </div>
+    <p style="font-size:0.76rem;color:var(--muted);margin-top:8px">Get your key at <a href="https://console.anthropic.com" target="_blank" style="color:var(--green-mid)">console.anthropic.com</a> → API Keys. Without a key, you can still use the form manually.</p>
+  </div>
+
+  <!-- Key saved confirmation -->
+  <div id="apiKeyConfirm" style="display:none;background:#e8f7ef;border:1.5px solid var(--green-light);border-radius:10px;padding:12px 16px;margin-bottom:14px;font-size:0.84rem;color:var(--green-mid);font-weight:600">
+    ✅ API key saved — AI analysis is active. <button onclick="clearApiKey()" style="background:none;border:none;color:var(--muted);font-size:0.8rem;cursor:pointer;margin-left:8px;text-decoration:underline">Change key</button>
+  </div>
+
     <h1 class="page-title">Submit Test Results</h1>
     <p class="page-sub">Upload your app screenshots and receipt. We'll extract details automatically and verify if the right amount was charged. Tap <strong>APL Guide</strong> to check eligibility anytime.</p>
 
@@ -442,7 +461,24 @@
   let itemCount = 0;
   let submissions = [];
   const itemBehaviors = {};
-  let parsedLineItems = []; // { name, price, selected }
+  let parsedLineItems = [];
+  let apiKey = '';
+
+
+  function saveApiKey() {
+    const val = document.getElementById('apiKeyInput').value.trim();
+    if (!val.startsWith('sk-ant-')) { alert('That doesn\'t look like a valid Anthropic API key. It should start with sk-ant-'); return; }
+    apiKey = val;
+    document.getElementById('apiKeyBanner').style.display = 'none';
+    document.getElementById('apiKeyConfirm').style.display = 'block';
+  }
+
+  function clearApiKey() {
+    apiKey = '';
+    document.getElementById('apiKeyInput').value = '';
+    document.getElementById('apiKeyBanner').style.display = 'block';
+    document.getElementById('apiKeyConfirm').style.display = 'none';
+  }
 
   // ── APL Drawer ──
   function toggleAPL() { document.getElementById('aplOverlay').classList.toggle('open'); }
@@ -582,9 +618,10 @@
     zone.classList.add('analyzing'); analyzing.classList.add('visible'); aiResult.style.display='none';
 
     try {
+      if (!apiKey) throw new Error('no_key');
       const base64 = await toBase64(file);
       const resp = await fetch('https://api.anthropic.com/v1/messages', {
-        method:'POST', headers:{'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json','x-api-key': apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
         body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:800,
           messages:[{ role:'user', content:[
             { type:'image', source:{ type:'base64', media_type: file.type||'image/jpeg', data: base64 }},
@@ -608,7 +645,7 @@
       } else { aiText.textContent='Could not parse — fill in manually.'; aiResult.classList.add('error'); }
     } catch(err) {
       analyzing.classList.remove('visible'); zone.classList.remove('analyzing'); aiResult.style.display='block'; aiResult.classList.add('error');
-      document.getElementById(`aiText-${id}`).textContent='AI unavailable — fill in manually.';
+      document.getElementById(`aiText-${id}`).textContent = err.message==='no_key' ? 'Enter your API key above to enable AI analysis.' : 'AI unavailable — fill in manually.';
     }
   }
 
@@ -632,9 +669,10 @@
     document.getElementById('lineItemsSection').style.display='none';
 
     try {
+      if (!apiKey) throw new Error('no_key');
       const base64 = await toBase64(file);
       const resp = await fetch('https://api.anthropic.com/v1/messages', {
-        method:'POST', headers:{'Content-Type':'application/json'},
+        method:'POST', headers:{'Content-Type':'application/json','x-api-key': apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
         body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1200,
           messages:[{ role:'user', content:[
             { type:'image', source:{ type:'base64', media_type: file.type||'image/jpeg', data: base64 }},
